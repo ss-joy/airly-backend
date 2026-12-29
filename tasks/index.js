@@ -1,5 +1,5 @@
 const path = require("path");
-const { getConnection } = require("../lib/db-with-promise");
+const prisma = require("../lib/prisma");
 const { unlink } = require("fs/promises");
 
 function getTime() {
@@ -12,59 +12,33 @@ function daysInMilliSeconds(day) {
 
 exports.deleteCvFilesAfterSomeInterval = async () => {
   console.log("Task funcion called successfully@", getTime());
-  const db = await getConnection();
   try {
-    const getAllCvsQuery = `
-        SELECT * FROM uploaded_cvs;
-   `;
-    const [cvResult] = await db.query(getAllCvsQuery);
-
-    const expiredCvs = [];
-    cvResult.forEach((cv) => {
-      if (
-        new Date().getTime() >=
-        new Date(cv.created_at).getTime() + daysInMilliSeconds(5)
-      ) {
-        expiredCvs.push({ cvId: cv.id, cvName: cv.file_path });
-      }
+    const expiredCvs = await prisma.uploadedCv.findMany({
+      where: { createdAt: { lte: new Date(Date.now() - daysInMilliSeconds(5)) } },
     });
 
     //no file is expired yet
     if (expiredCvs.length === 0) {
       console.log("No files were deleted@", getTime());
-      await db.end();
       return;
     }
 
     // cleanup database
-    const deleteCvById = `
-        DELETE FROM uploaded_cvs WHERE id = ?;
-    `;
-
-    for (const cv of expiredCvs) {
-      await db.query(deleteCvById, [cv.cvId]);
-    }
+    await prisma.uploadedCv.deleteMany({
+      where: { id: { in: expiredCvs.map((cv) => cv.id) } },
+    });
 
     // cleanup local filesystem
     for (const cv of expiredCvs) {
-      const filePath = path.join(
-        __dirname,
-        "..",
-        "uploads",
-        "job-applications",
-        cv.cvName
+      await unlink(
+        path.join(__dirname, "..", "uploads", "job-applications", cv.filePath)
       );
-
-      await unlink(filePath);
     }
     console.log(
       `Successfully ran task. ${expiredCvs.length} files were deleted@`,
       getTime()
     );
-    await db.end();
   } catch (error) {
-    await db.end();
-
     console.log(
       "Some error happened when trying to delete cv files@",
       getTime()

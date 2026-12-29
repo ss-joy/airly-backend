@@ -1,175 +1,94 @@
-const db = require('../lib/db.js');
-const uuid = require('uuid');
-const fs = require('fs');
-const path = require('path');
+const prisma = require("../lib/prisma");
+const { removeUploads } = require("../lib/uploads");
 
-exports.createBlog = (req, res) => {
+exports.createBlog = async (req, res) => {
   const { userId, title, desc, long_desc } = req.body;
-  const coverImage = req.file?.filename;
-  const blogId = uuid.v4();
-  db.query(
-    'INSERT INTO blog_post (id, `title`, `desc`, `long_desc`, `coverImage`, `created_by`, `upload_time`, `views`) VALUES (?, ?, ?, ?, ?, ?, now(), DEFAULT);',
-      [blogId, title, desc, long_desc, coverImage, userId],
-      (err, result) => {
-      if (err) {
-          return res.status(400).send({
-          message: err,
-          });
-      }
-      return res.status(201).send({
-          message: 'Blog Added!',
-          blogId: blogId,
-      });
-      }
-  );
+
+  try {
+    const blog = await prisma.blogPost.create({
+      data: {
+        title,
+        desc,
+        longDesc: long_desc,
+        coverImage: req.file?.filename,
+        authorId: userId,
+      },
+    });
+    return res.status(201).send({
+      message: "Blog Added!",
+      blogId: blog.id,
+    });
+  } catch (err) {
+    return res.status(400).send({ message: err });
+  }
 };
 
-exports.updateBlog = (req, res) => {
+exports.updateBlog = async (req, res) => {
   const { blogId, title, desc, long_desc } = req.body;
-  const coverImageUpdate = req.file?.filename;
+  const newCoverImage = req.file?.filename;
 
-  db.query('SELECT * FROM blog_post WHERE id = ? LIMIT 1', [blogId], (err, rows) => {
-      if (err) {
-          return res.status(500).send({ message: 'Internal Server Error' });
-      }
+  try {
+    const blog = await prisma.blogPost.findUnique({ where: { id: blogId } });
+    if (!blog) {
+      return res.status(404).send({ message: "Blog post not found" });
+    }
 
-      if (rows.length === 0) {
-          return res.status(404).send({ message: 'Blog post not found' });
-      }
+    await prisma.blogPost.update({
+      where: { id: blogId },
+      data: {
+        title,
+        desc,
+        longDesc: long_desc,
+        coverImage: newCoverImage ?? blog.coverImage,
+        uploadTime: new Date(),
+      },
+    });
 
-      if (coverImageUpdate) {
-          const oldCoverImage = rows[0].coverImage;
+    if (newCoverImage) await removeUploads([blog.coverImage]);
 
-          if (oldCoverImage) {
-              const oldCoverImagePathToDelete = path.join(__dirname, "../uploads", oldCoverImage);
-              fs.unlink(oldCoverImagePathToDelete, (unlinkErr) => {
-                  if (unlinkErr) {
-                      console.error('Error deleting old cover image:', unlinkErr);
-                  }
-              });
-          }
-
-          const updateQuery = 'UPDATE blog_post SET title = ?, `desc` = ?, `long_desc` = ?, `coverImage` = ?, upload_time = now() WHERE id = ?';
-          db.query(updateQuery, 
-            [title, desc, long_desc, coverImageUpdate, blogId], 
-            (updateErr, updateResult) => {
-            if (updateErr) {
-                return res.status(400).send({
-                    message: updateErr,
-                });
-            }
-            return res.status(200).send({
-                message: 'Blog post updated!',
-                blogId: blogId,
-            });
-        });
-      } else {
-          const updateQuery = 'UPDATE blog_post SET title = ?, `desc` = ?, `long_desc` = ?, upload_time = now() WHERE id = ?';
-          db.query(
-            updateQuery, 
-            [title, desc, long_desc, blogId], 
-            (updateErr, updateResult) => {
-              if (updateErr) {
-                  return res.status(400).send({
-                      message: updateErr,
-                  });
-              }
-              return res.status(200).send({
-                  message: 'Blog post updated!',
-                  blogId: blogId,
-              });
-          });
-      }
-  });
+    return res.status(200).send({
+      message: "Blog post updated!",
+      blogId,
+    });
+  } catch (err) {
+    return res.status(400).send({ message: err });
+  }
 };
 
+exports.getBlogs = async (req, res) => {
+  try {
+    const posts = await prisma.blogPost.findMany({
+      include: { author: { select: { name: true } } },
+      orderBy: { uploadTime: "desc" },
+    });
 
-exports.getBlogs = (req, res) => {
-  
-  const query = `
-    SELECT
-        blog_post.id,
-        blog_post.title,
-        blog_post.desc,
-        blog_post.long_desc,
-        blog_post.coverImage,
-        blog_post.upload_time,
-        blog_post.views,
-        users.name AS created_by
-    FROM
-        blog_post
-    LEFT JOIN
-        users
-    ON
-        blog_post.created_by = users.id
-    ORDER BY
-        blog_post.upload_time DESC;`;
-    
-    db.query(query, (err, results) => {
-      if (err) {
-          res.status(500).json({ error: 'Error fetching blog posts' });
-          return;
-      }
+    const blogs = posts.map((post) => ({
+      id: post.id,
+      title: post.title,
+      desc: post.desc,
+      long_desc: post.longDesc,
+      coverImage: post.coverImage,
+      upload_time: post.uploadTime,
+      views: post.views,
+      created_by: post.author.name,
+    }));
 
-      const blogs = results.map((row) => ({
-          id: row.id,
-          title: row.title,
-          desc: row.desc,
-          long_desc: row.long_desc,
-          coverImage: row.coverImage,
-          upload_time: row.upload_time,
-          views: row.views,
-          created_by: row.created_by,
-      }));
-
-      res.status(200).json({ blogs });
-  });
+    return res.status(200).json({ blogs });
+  } catch (err) {
+    return res.status(500).json({ error: "Error fetching blog posts" });
+  }
 };
 
-exports.deleteBlogById = (req, res) => {
-  const { blogId } = req.body.blogId;
-
-  const selectCoverImageQuery = 'SELECT coverImage FROM blog_post WHERE id = ? LIMIT 1';
-  const deleteBlogQuery = 'DELETE FROM blog_post WHERE id = ?';
-
-  db.query('SELECT * FROM blog_post WHERE id = ? LIMIT 1', [blogId], (err, rows) => {
-      if (err) {
-          return res.status(500).send({ message: 'Internal Server Error' });
-      }
-
-      if (rows.length === 0) {
-          return res.status(404).send({ message: 'Blog post not found' });
-      }
-
-      db.query(selectCoverImageQuery, [blogId], (coverImageErr, coverImageResults) => {
-          if (coverImageErr) {
-              return res.status(500).send({ message: 'Internal Server Error' });
-          }
-
-          if (coverImageResults.length > 0) {
-              const coverImage = coverImageResults[0].coverImage;
-
-              if (coverImage) {
-                  const coverImagePathToDelete = path.join(__dirname, "../uploads", coverImage);
-                  fs.unlink(coverImagePathToDelete, (unlinkErr) => {
-                      if (unlinkErr) {
-                          console.error('Error deleting cover image:', unlinkErr);
-                      }
-                  });
-              }
-          }
-
-          db.query(deleteBlogQuery, [blogId], (deleteErr, deleteResult) => {
-              if (deleteErr) {
-                  return res.status(400).send({
-                      message: deleteErr,
-                  });
-              }
-
-              return res.status(200).send({
-                  message: 'Blog post deleted!',
-              });
-          });
-      });
-  });
+exports.deleteBlogById = async (req, res) => {
+  try {
+    const { blogId } = req.body.blogId;
+    const blog = await prisma.blogPost.delete({ where: { id: blogId } });
+    await removeUploads([blog.coverImage]);
+    return res.status(200).send({ message: "Blog post deleted!" });
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).send({ message: "Blog post not found" });
+    }
+    return res.status(400).send({ message: err });
+  }
 };

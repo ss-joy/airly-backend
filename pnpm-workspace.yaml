@@ -4,3 +4,10 @@ minimumReleaseAge: 10080
 # Only packages set to true may run code during installation.
 allowBuilds:
   fsevents: false
+  # Downloads Prisma's official migration engine
+  '@prisma/engines': true
+  # Only checks the Node version, not needed
+  prisma: false
+
+patchedDependencies:
+  buffer-equal-constant-time@1.0.1: patches/buffer-equal-constant-time@1.0.1.patch

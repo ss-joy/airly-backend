@@ -1,0 +1,306 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../generated/prisma"
+  // Node runs these files directly, so no TypeScript build is needed
+  moduleFormat           = "esm"
+  generatedFileExtension = "mts"
+  importFileExtension    = "mts"
+  // Passing undefined to a query is an error instead of silently matching every row
+  previewFeatures        = ["strictUndefinedChecks"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Users and blog ----------
+
+model User {
+  id                   String    @id @default(uuid())
+  name                 String
+  /// Always stored in lower case
+  email                String    @unique
+  password             String
+  /// user, admin or superAdmin
+  role                 String    @default("user")
+  registered           DateTime  @default(now()) @db.Timestamptz(3)
+  lastLogin            DateTime? @map("last_login") @db.Timestamptz(3)
+  resetToken           String?   @map("reset_token")
+  resetTokenExpiration DateTime? @map("reset_token_expiration") @db.Timestamptz(3)
+
+  blogPosts BlogPost[]
+
+  @@map("users")
+}
+
+model BlogPost {
+  id         String   @id @default(uuid())
+  title      String
+  desc       String
+  longDesc   String   @map("long_desc")
+  coverImage String
+  authorId   String   @map("created_by")
+  uploadTime DateTime @default(now()) @map("upload_time") @db.Timestamptz(3)
+  views      Int      @default(0)
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([authorId])
+  @@map("blog_post")
+}
+
+// ---------- Portfolio and visitors ----------
+
+model Portfolio {
+  id          String   @id @default(uuid())
+  name        String
+  desc        String
+  coverImage  String
+  /// Also refreshed whenever the portfolio is edited
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  sortedOrder Int      @default(1000)
+
+  pictures PortfolioPicture[]
+  tags     PortfolioTag[]
+  visits   PortfolioVisit[]
+
+  @@map("portfolio")
+}
+
+model PortfolioPicture {
+  id          String @id @default(uuid())
+  portfolioId String @map("portfolio_image_id")
+  image       String
+  sortedOrder Int    @default(1000)
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId])
+  @@map("portfolio_pictures")
+}
+
+model PortfolioTag {
+  id          String @id @default(uuid())
+  portfolioId String @map("portfolio_tag_id")
+  tag         String
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId])
+  @@map("portfolio_tags")
+}
+
+model PortfolioVisit {
+  id           Int       @id @default(autoincrement())
+  portfolioId  String    @map("portfolio_id")
+  visitorIp    String    @map("visitor_ip")
+  entranceTime DateTime  @map("entrance_time") @db.Timestamptz(3)
+  exitTime     DateTime? @map("exit_time") @db.Timestamptz(3)
+  /// Milliseconds
+  timeSpent    Int?      @map("time_spent")
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId])
+  @@map("portfolio_visits")
+}
+
+model Visitor {
+  id        Int      @id @default(autoincrement())
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  timestamp DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([ipAddress])
+  @@map("visitors")
+}
+
+// ---------- Careers ----------
+
+model Career {
+  id                  Int      @id @default(autoincrement())
+  experienceTime      String   @map("experience_time")
+  experienceTimeType  String   @map("experience_time_type")
+  jobTitle            String   @map("job_title")
+  requiredSkills      String   @map("required_skills")
+  jobDescription      String   @map("job_description")
+  jobResponsibilities String   @map("job_responsibilities")
+  education           String?
+  deadline            DateTime @db.Timestamptz(3)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  skills        CareerSkill[]
+  responses     JobPostResponse[]
+  uploadedCvs   UploadedCv[]
+  formResponses CareerFormResponse[]
+
+  @@map("careers")
+}
+
+model Skill {
+  id   Int    @id @default(autoincrement())
+  name String @map("skill_name")
+
+  careers CareerSkill[]
+
+  @@map("skills")
+}
+
+model CareerSkill {
+  id       Int @id @default(autoincrement())
+  careerId Int @map("career_id")
+  skillId  Int @map("skill_id")
+
+  career Career @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  skill  Skill  @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@index([careerId])
+  @@index([skillId])
+  @@map("career_skills")
+}
+
+model JobPostResponse {
+  id                Int      @id @default(autoincrement())
+  responderName     String   @map("responder_name")
+  country           String
+  email             String
+  phone             String?
+  portfolioLink     String   @map("portfolio_link")
+  cvLink            String?  @map("cv_link")
+  cvFilePath        String?  @map("cv_file_path")
+  additionalDetails String?  @map("additional_details")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  jobId             Int?     @map("job_id")
+
+  career Career? @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("job_post_responses")
+}
+
+model UploadedCv {
+  id        Int      @id @default(autoincrement())
+  filePath  String   @map("file_path")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  jobId     Int      @map("job_id")
+
+  career Career @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("uploaded_cvs")
+}
+
+// ---------- Form builder ----------
+
+model Form {
+  id        Int      @id @default(autoincrement())
+  title     String?  @map("form_title")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  fields          FormField[]
+  responses       FormResponse[]
+  options         FormFieldOption[]
+  fileUploads     FormFileUpload[]
+  careerForms     CareerForm[]
+  careerResponses CareerFormResponse[]
+
+  @@map("forms")
+}
+
+model FormField {
+  id           Int     @id @default(autoincrement())
+  type         String  @map("field_type")
+  name         String  @map("field_name")
+  placeholder  String?
+  isRequired   Boolean @default(false) @map("is_required")
+  sortOrder    Int     @default(0) @map("sort_order")
+  optionalText String? @map("optional_text")
+  formId       Int     @map("form_id")
+
+  form        Form              @relation(fields: [formId], references: [id], onDelete: Cascade)
+  options     FormFieldOption[]
+  responses   FormResponse[]
+  fileUploads FormFileUpload[]
+
+  @@index([formId])
+  @@map("form_fields")
+}
+
+/// Options of a radio or checkbox field
+model FormFieldOption {
+  id        Int    @id @default(autoincrement())
+  name      String @map("option_name")
+  sortOrder Int    @map("sort_order")
+  fieldId   Int    @map("field_id")
+  formId    Int    @map("form_id")
+
+  field FormField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  form  Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([fieldId])
+  @@index([formId])
+  @@map("radio_and_checkbox")
+}
+
+/// One answered field. Rows with the same responseId belong to one submission.
+model FormResponse {
+  id            Int      @id @default(autoincrement())
+  fieldResponse String?  @map("field_response")
+  responseId    String   @map("response_id")
+  responseTime  DateTime @map("response_time") @db.Timestamptz(3)
+  formId        Int      @map("form_id")
+  fieldId       Int      @map("field_id")
+
+  form  Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
+  field FormField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@index([responseId])
+  @@index([formId])
+  @@index([fieldId])
+  @@map("form_responses")
+}
+
+model FormFileUpload {
+  id               Int    @id @default(autoincrement())
+  savedFileName    String @map("saved_file_name")
+  originalFileName String @map("original_file_name")
+  fieldId          Int    @map("field_id")
+  formId           Int    @map("form_id")
+
+  field FormField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  form  Form      @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([fieldId])
+  @@index([formId])
+  @@map("airly_forms_file_uploads")
+}
+
+/// Which form is used as the career form
+model CareerForm {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  formId    Int      @map("form_id")
+
+  form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([formId])
+  @@map("career_form")
+}
+
+/// Answers to the dynamic career form (planned feature, not used by any route yet)
+model CareerFormResponse {
+  id            Int      @id @default(autoincrement())
+  fieldName     String   @map("field_name")
+  fieldResponse String?  @map("field_response")
+  responseId    String   @map("response_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  formId        Int      @map("form_id")
+  jobId         Int      @map("job_id")
+
+  career Career @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  form   Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@index([formId])
+  @@map("career_form_responses")
+}

@@ -1,71 +1,55 @@
-const db = require('../lib/db.js');
+const prisma = require("../lib/prisma");
 
-exports.getUsers = (req, res) => {
-  
-  const query = `
-    SELECT
-        id,
-        name,
-        email,
-        role,
-        registered,
-        last_login
-    FROM
-        users
-    ORDER BY
-        registered DESC;`;
-    
-    db.query(query, (err, results) => {
-      if (err) {
-          res.status(500).json({ error: 'Error fetching user' });
-          return;
-      }
+/** User as sent to the frontend, without the password hash and reset token. */
+const toUserResponse = (user) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  registered: user.registered,
+  last_login: user.lastLogin,
+});
 
-      const users = results.map((row) => ({
-          id: row.id,
-          name: row.name,
-          email: row.email,
-          role: row.role,
-          registered: row.registered,
-          last_login: row.last_login
-      }));
+exports.toUserResponse = toUserResponse;
 
-      res.status(200).json({ users });
-  });
+exports.getUsers = async (req, res) => {
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: { registered: "desc" },
+    });
+    return res.status(200).json({ users: users.map(toUserResponse) });
+  } catch (err) {
+    return res.status(500).json({ error: "Error fetching user" });
+  }
 };
 
-exports.promoteToAdmin = (req, res) => {
+exports.promoteToAdmin = async (req, res) => {
   const { userId, newRole } = req.body;
 
-  const updateUserRoleQuery = 'UPDATE users SET role = ? WHERE id = ?';
-
-  db.query(updateUserRoleQuery, [newRole, userId], (updateErr, updateResult) => {
-    if (updateErr) {
-      return res.status(400).json({ error: 'Error updating user role' });
+  try {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { role: newRole },
+    });
+    return res.status(200).json({ message: "Promoted Successfully" });
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "User not found" });
     }
-
-    if (updateResult.affectedRows === 0) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    return res.status(200).json({ message: 'Promoted Successfully' });
-  });
+    return res.status(400).json({ error: "Error updating user role" });
+  }
 };
 
-exports.deleteUserById = (req, res) => {
-  const { userId } = req.body.userId;
-
-  const deleteUserQuery = 'DELETE FROM users WHERE id = ?';
-
-    db.query(deleteUserQuery, [userId], (deleteErr, deleteResult) => {
-        if (deleteErr) {
-            return res.status(400).send({
-                message: deleteErr,
-            });
-        }
-
-        return res.status(200).send({
-            message: 'User deleted!',
-        });
-    });
+exports.deleteUserById = async (req, res) => {
+  try {
+    const { userId } = req.body.userId;
+    await prisma.user.delete({ where: { id: userId } });
+    return res.status(200).send({ message: "User deleted!" });
+  } catch (err) {
+    // Already deleted
+    if (err.code === "P2025") {
+      return res.status(200).send({ message: "User deleted!" });
+    }
+    return res.status(400).send({ message: err });
+  }
 };

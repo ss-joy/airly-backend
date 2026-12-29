@@ -3,7 +3,8 @@ const jwt = require("jsonwebtoken");
 const multer = require("multer");
 const shortid = require("shortid");
 const path = require("path");
-const db = require('../lib/db');
+const prisma = require('../lib/prisma');
+const { getVisitorIp } = require('../controllers/visitors');
 // const multer = require("multer");
 // const shortid = require("shortid");
 // const path = require("path");
@@ -105,34 +106,19 @@ exports.superAdminMiddleware = (req, res, next) => {
   next();
 };
 
-exports.setVisitors = (req, res, next) => {
-  const { headers } = req;
-  const visitorIp = req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-  const userAgent = headers['user-agent'];
-  db.query(
-    'SELECT * FROM visitors WHERE ip_address = ?',
-    [visitorIp],
-    (err, result) => {
-      if (err) {
-        console.error('Error checking existing visitor data:', err);
-        next();
-        return;
-      }
+exports.setVisitors = async (req, res, next) => {
+  try {
+    const ipAddress = getVisitorIp(req);
+    const visitor = await prisma.visitor.findFirst({ where: { ipAddress } });
 
-      if (result.length === 0) {
-        db.query(
-          'INSERT INTO visitors (ip_address, user_agent) VALUES (?, ?)',
-          [visitorIp, userAgent],
-          (err) => {
-            if (err) {
-              console.error('Error logging visitor data:', err);
-            }
-            next();
-          }
-        );
-      } else {
-        next();
-      }
+    if (!visitor) {
+      await prisma.visitor.create({
+        data: { ipAddress, userAgent: req.headers['user-agent'] ?? null },
+      });
     }
-  );
+  } catch (err) {
+    // Counting visitors must never block the page
+    console.error('Error logging visitor data:', err);
+  }
+  next();
 };

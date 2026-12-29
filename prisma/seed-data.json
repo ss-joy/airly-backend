@@ -1,0 +1,359 @@
+{
+  "portfolios": [
+    {
+      "id": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "desc": "Movefit is a fitness app, and our team is responsible for all aspects of its development, from branding and web design to complete development, including payment processing and API integration.",
+      "name": "Movefit Design",
+      "createdAt": "2023-09-16T03:33:25.000Z",
+      "coverImage": "A5a1LKGwv-Cover.png",
+      "sortedOrder": 0
+    },
+    {
+      "id": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "desc": "We worked with Bitformance, a website that provides information on cryptocurrency stocks. We were responsible for developing their brand identity, website design, and both backend and frontend development.",
+      "name": "Bitformance",
+      "createdAt": "2023-09-16T03:29:43.000Z",
+      "coverImage": "si8XUk0Iq-Cover.png",
+      "sortedOrder": 1
+    },
+    {
+      "id": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "desc": "We collaborated with AMPS, a company that specializes in designing electric motors with the support of Nottingham University. Our role was to create their brand identity, website design and development.",
+      "name": "Nottingham University + AMPS",
+      "createdAt": "2023-09-16T03:25:41.000Z",
+      "coverImage": "geWPG4Y2r-Behance (Cover).png",
+      "sortedOrder": 2
+    },
+    {
+      "id": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "desc": "CannRank is a medical marijuana discovery platform, and we are responsible for designing and developing the platform.",
+      "name": "CannRank",
+      "createdAt": "2023-09-16T03:40:26.000Z",
+      "coverImage": "WbIaY8iC4-Cover D.png",
+      "sortedOrder": 1000
+    }
+  ],
+  "pictures": [
+    {
+      "id": "0b315060-9747-491b-a648-cfa8e5b583e3",
+      "image": "hhrcn0iTe-Slice - 1.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 0
+    },
+    {
+      "id": "208225a9-2085-4ca3-a2d4-8ca96ccf8005",
+      "image": "geGDNIKnf-Slice 1.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 0
+    },
+    {
+      "id": "e32123b4-b3c1-4de0-be24-5275c1e19387",
+      "image": "7Xik-Yg9t-Slice - 1@2x.png",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "sortedOrder": 0
+    },
+    {
+      "id": "f7090b0f-58ca-4393-a188-a009567c2302",
+      "image": "WCDTvNdiZ-Move Slice - 1.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 0
+    },
+    {
+      "id": "2a7f1703-3398-49b9-bf83-959e8ad9dd98",
+      "image": "SCouRpfhM3-Slice 2.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 1
+    },
+    {
+      "id": "754614de-4cec-47d5-8afb-83fd98313b10",
+      "image": "N3OVcwD5ku-Move Slice - 2.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 1
+    },
+    {
+      "id": "7bcf489b-9d2c-4849-8201-46c3483edfde",
+      "image": "nBTAze7YWw-Slice - 5@2x.png",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "sortedOrder": 1
+    },
+    {
+      "id": "8a4426f0-b661-421f-9bc6-334e91fef551",
+      "image": "vczIcUMiS_-Slice - 2.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 1
+    },
+    {
+      "id": "32b55f02-56fa-4b48-be9e-354f91f202be",
+      "image": "NPzAtaXlXJ-Move Slice - 3.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 2
+    },
+    {
+      "id": "3c41ac2e-ee74-463a-8a7c-c0e68bf57cc9",
+      "image": "S-mY_ByIOk-Slice 3.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 2
+    },
+    {
+      "id": "532b58a3-59ae-400e-9102-b20017cfc8e6",
+      "image": "k5cdXfCUYd-Slice - 3.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 2
+    },
+    {
+      "id": "a3c2ace6-504b-4712-9ef6-f550f210a1e5",
+      "image": "VBRAtZFh1e-Slice - 6@2x.png",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "sortedOrder": 2
+    },
+    {
+      "id": "5890971c-8ed5-4ba6-b4b6-971ae709c1c7",
+      "image": "0uOVpPmMGe-Slice - 4@2x.png",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "sortedOrder": 3
+    },
+    {
+      "id": "95893b92-6805-4879-b1f1-cd8bb0b84320",
+      "image": "KErGivKS6c-Slice - 4.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 3
+    },
+    {
+      "id": "c75fa038-5048-412f-abef-5518b2b0e614",
+      "image": "g0GeQp3Dfz-Move Slice - 4.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 3
+    },
+    {
+      "id": "ed6564d3-92fe-45dd-b932-37f2f2384f52",
+      "image": "PzdZl5LN7q-Slice 4.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 3
+    },
+    {
+      "id": "685257a4-0848-4867-982e-cda440e47071",
+      "image": "VVpAvSt4AN-Move Slice - 5.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 4
+    },
+    {
+      "id": "81bc13a5-fdf5-420b-b58b-ba8a8d3bde24",
+      "image": "mCNicl3S7v-Slice 5.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 4
+    },
+    {
+      "id": "85229b0c-71a4-44da-bf0a-ee8e46d44ac7",
+      "image": "-b3BPa9g1i-Slice - 5.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 4
+    },
+    {
+      "id": "e5b2cf0b-36e4-4bc1-9887-33500c297eb3",
+      "image": "4CdiszEBjD-Slice - 2@2x.png",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "sortedOrder": 4
+    },
+    {
+      "id": "08bb5c8f-7a2e-40a5-9cf2-a3618d78cd25",
+      "image": "FPCU9ifGwU-Slice - 6.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 5
+    },
+    {
+      "id": "25488de8-295c-4558-ac73-40c7022e3020",
+      "image": "ngHIpI0nFs-Slice - 3@2x.png",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "sortedOrder": 5
+    },
+    {
+      "id": "6f18f3f8-bb02-4e3f-aed3-2c8a4cedd01e",
+      "image": "9N5m-1cYPt-Slice 6.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 5
+    },
+    {
+      "id": "a01ac3f4-9e67-4b95-a665-8ab72f0519e3",
+      "image": "YCCkdo1GIb-Move Slice - 6.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 5
+    },
+    {
+      "id": "2e7d8757-f9ff-4731-8e6f-031e88ec9833",
+      "image": "u0wdXqT4ZM-Move Slice - 7.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 6
+    },
+    {
+      "id": "3897c553-62e3-4b33-80c1-fd755ae2e69d",
+      "image": "i3JZbOoSvy-Slice - 7@2x.png",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f",
+      "sortedOrder": 6
+    },
+    {
+      "id": "8ae635e1-a7e7-45d4-a11b-bc7acc8b8846",
+      "image": "18ff4P24se-Slice - 7.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 6
+    },
+    {
+      "id": "b4d26cf1-1fac-4c0b-8a20-1e889cfeda25",
+      "image": "AaanLqUROR-Slice 7.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 6
+    },
+    {
+      "id": "037a9ba0-f0a3-4138-b8e8-26cfa1d455a3",
+      "image": "pxkoGE__um-Slice - 8.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 7
+    },
+    {
+      "id": "6db57856-69c9-41ee-bff3-db3293c4aa9e",
+      "image": "rQsFPhFd2y-Move Slice - 8.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 7
+    },
+    {
+      "id": "bb4f3c86-4734-4cae-8b83-e55182010964",
+      "image": "7rYHeYfOL-Slice 8.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 7
+    },
+    {
+      "id": "63780d3a-ef88-4d75-8136-4000f5b97bb9",
+      "image": "byylBu2lXZ-Slice - 9.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 8
+    },
+    {
+      "id": "8fbeed3c-c61e-4ec7-8e7b-9fa43e1ab692",
+      "image": "8pXO3iCKMc-Slice 9.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 8
+    },
+    {
+      "id": "a4a1896b-5477-45a8-a2dd-f5084963bec6",
+      "image": "jRu6-j-gu4-Move Slice - 9.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 8
+    },
+    {
+      "id": "69c9f2ae-f33b-4c52-8721-0b2bc31a4d9f",
+      "image": "fd-qlk2QiD-Slice - 10.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 9
+    },
+    {
+      "id": "a525be0e-8c70-44bb-bf74-cfb3718c5ecd",
+      "image": "cCjPxiYxTL-Move Slice - 10.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 9
+    },
+    {
+      "id": "d0902564-2481-4faf-b1e7-72370249afce",
+      "image": "YIzxS8ggX8-Slice 10.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 9
+    },
+    {
+      "id": "489e77d7-8347-4dd4-9e02-9c53cfa3eb13",
+      "image": "DBAURvHa3t-Slice - 11.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 10
+    },
+    {
+      "id": "5b694d4e-a287-43e0-9d61-eb4a574419d5",
+      "image": "gktJY-bLzH-Slice 11.png",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9",
+      "sortedOrder": 10
+    },
+    {
+      "id": "cfe2e202-777c-4097-b0a5-9af17fbffe4f",
+      "image": "gma5Azz1wT-Move Slice - 11.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 10
+    },
+    {
+      "id": "329e289b-fb1b-4f8b-931b-b3b48b792579",
+      "image": "Sm_vP3qbE7-Slice - 12.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 11
+    },
+    {
+      "id": "47f1254d-25eb-4308-b0d5-307107cd2f96",
+      "image": "JAWrSNotx4-Move Slice - 12.png",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90",
+      "sortedOrder": 11
+    },
+    {
+      "id": "3be9e9ae-88a3-48fc-aa28-b9d669872467",
+      "image": "dd-3k-txdw-Slice - 13.png",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac",
+      "sortedOrder": 12
+    }
+  ],
+  "tags": [
+    {
+      "id": "0a1512b2-a5a2-4461-a0e3-f2a1135dfde6",
+      "tag": "Website",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9"
+    },
+    {
+      "id": "0f551c1a-2b1c-42b8-9244-30dd3bb985a3",
+      "tag": "Branding",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90"
+    },
+    {
+      "id": "212543ec-d1fe-440a-9078-231fc2a50c9b",
+      "tag": "Web Applications",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9"
+    },
+    {
+      "id": "228ed718-7735-407d-a558-b2eaea69f324",
+      "tag": "Website",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f"
+    },
+    {
+      "id": "3c16cca4-067b-4cfe-8eaa-6e538287c508",
+      "tag": "Branding",
+      "portfolioId": "c7c91c9c-990b-470b-85da-bcf9bf84d94f"
+    },
+    {
+      "id": "7b6acf6d-9a67-44ee-b8d7-56aef738efe5",
+      "tag": "Branding",
+      "portfolioId": "959e0ea3-1ad3-44fd-a347-00c39f8e6db9"
+    },
+    {
+      "id": "7f3844a8-9a46-4188-8312-6cf8b30df505",
+      "tag": "Web Applications",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac"
+    },
+    {
+      "id": "94a91258-9a64-463a-8fa2-740ef40e0311",
+      "tag": "Website",
+      "portfolioId": "6c7f8f2f-5853-4579-bae7-fc78aecc1aac"
+    },
+    {
+      "id": "a5795173-82e7-4a49-ac46-b45ba938dcbf",
+      "tag": "Web Applications",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90"
+    },
+    {
+      "id": "d3f0f066-7802-4289-b9cb-446692d929b5",
+      "tag": "Website",
+      "portfolioId": "27fb9388-8ab5-4232-8938-efcff813fd90"
+    }
+  ],
+  "blogPosts": [
+    {
+      "id": "e4e333f1-f9ec-482b-a626-cd36232a2ff5",
+      "desc": "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. ",
+      "title": "Lorem Ipsum",
+      "views": 0,
+      "longDesc": "{\"blocks\":[{\"key\":\"4hceq\",\"text\":\"What is Lorem Ipsum?\",\"type\":\"header-two\",\"depth\":0,\"inlineStyleRanges\":[{\"offset\":0,\"length\":20,\"style\":\"color-rgb(0,0,0)\"},{\"offset\":0,\"length\":20,\"style\":\"bgcolor-rgb(255,255,255)\"},{\"offset\":0,\"length\":20,\"style\":\"fontsize-24\"},{\"offset\":0,\"length\":20,\"style\":\"fontfamily-DauphinPlain\"}],\"entityRanges\":[],\"data\":{\"text-align\":\"left\"}},{\"key\":\"5nl6c\",\"text\":\"Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.  ??\",\"type\":\"unstyled\",\"depth\":0,\"inlineStyleRanges\":[{\"offset\":0,\"length\":11,\"style\":\"color-rgb(0,0,0)\"},{\"offset\":12,\"length\":562,\"style\":\"color-rgb(0,0,0)\"},{\"offset\":0,\"length\":11,\"style\":\"bgcolor-rgb(255,255,255)\"},{\"offset\":12,\"length\":562,\"style\":\"bgcolor-rgb(255,255,255)\"},{\"offset\":0,\"length\":11,\"style\":\"fontsize-14\"},{\"offset\":12,\"length\":562,\"style\":\"fontsize-14\"},{\"offset\":0,\"length\":11,\"style\":\"fontfamily-Open Sans\\\", Arial, sans-serif\"},{\"offset\":12,\"length\":562,\"style\":\"fontfamily-Open Sans\\\", Arial, sans-serif\"},{\"offset\":0,\"length\":11,\"style\":\"BOLD\"}],\"entityRanges\":[],\"data\":{\"text-align\":\"justify\"}}],\"entityMap\":{}}",
+      "coverImage": "xZO3njQwc-rectangle-copy-16@2x.png",
+      "uploadTime": "2023-09-16T07:59:39.000Z"
+    }
+  ]
+}

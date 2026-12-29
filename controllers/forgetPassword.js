@@ -1,4 +1,4 @@
-const db = require('../lib/db.js');
+const prisma = require('../lib/prisma');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const bcrypt = require('bcryptjs');
@@ -51,7 +51,7 @@ async function sendResetEmail(email, token) {
 }
 
 
-exports.forgetPassword = (req, res) => {
+exports.forgetPassword = async (req, res) => {
   try {
     const email = req.body.email;
 
@@ -61,65 +61,61 @@ exports.forgetPassword = (req, res) => {
       });
     }
 
-    db.query('SELECT * FROM users WHERE email = ?', 
-    [email],(err, user) => {
-
-    if (!user || user.length === 0) {
+    const user = await prisma.user.findUnique({
+      where: { email: String(email).toLowerCase() },
+    });
+    if (!user) {
       return res.status(400).json({ message: 'No account found with this email' });
     }
 
     const resetToken = generateResetToken();
 
     const tokenExpiration = new Date();
-
     tokenExpiration.setHours(tokenExpiration.getHours() + 1);
 
-    db.query('UPDATE users SET reset_token = ?, reset_token_expiration = ? WHERE email = ?', [
-      resetToken,
-      tokenExpiration,
-      email,
-    ]);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetToken, resetTokenExpiration: tokenExpiration },
+    });
 
-    sendResetEmail(email, resetToken);
+    sendResetEmail(email, resetToken).catch((error) => {
+      console.error('Error sending email:', error);
+    });
 
-    res.status(200).json({ message: 'Please, Check your email' });
-    
-  });
+    return res.status(200).json({ message: 'Please, Check your email' });
   } catch (error) {
-    res.status(500).json({ message: 'Internal server error.' });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error.' });
   }
 };
 
 
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
 
-exports.resetPassword = (req, res) => {
-  if (req.method === 'POST') {
-    const token = req.body.token;
-    const password = req.body.password;
+    // Must be a non-empty string: null would match every user without a token
+    const user =
+      token && typeof token === 'string'
+        ? await prisma.user.findFirst({ where: { resetToken: token } })
+        : null;
 
-    try {
-      db.query(`SELECT * FROM users WHERE reset_token = ?;`, 
-      [token],(err, user) => {
-
-      if (!user || user.length === 0) {
-        return res.status(400).json({ message: 'Invalid or expired token.' });
-      }
-      
-      bcrypt.hash(password, 10, (err, hash) => {
-        db.query('UPDATE users SET password = ?, reset_token = NULL, reset_token_expiration = NULL WHERE id = ?', [
-          hash,
-          user[0].id,
-        ]);
-      });
-
-      res.status(200).json({ message: 'Password reset successfully.' });
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired token.' });
     }
-    );
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ message: 'Internal server error.' });
-    }
-  } else {
-    res.status(405).end();
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: await bcrypt.hash(password, 10),
+        resetToken: null,
+        resetTokenExpiration: null,
+      },
+    });
+
+    return res.status(200).json({ message: 'Password reset successfully.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error.' });
   }
 };

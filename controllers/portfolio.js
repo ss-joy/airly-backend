@@ -1,371 +1,144 @@
-const db = require('../lib/db.js');
-const uuid = require('uuid');
-const fs = require('fs');
-const path = require('path');
-const { portfolioTimeSpent, portfolioVisitors } = require('./visitors.js');
+const prisma = require("../lib/prisma");
+const { removeUploads } = require("../lib/uploads");
+const { getVisitStats } = require("./visitors.js");
 
-exports.createPortfolio = (req, res) => {
+exports.createPortfolio = async (req, res) => {
   const { name, desc } = req.body;
-  const coverImage = req.file?.filename;
-  const portfolioId = uuid.v4();
-  db.query(
-    'INSERT INTO portfolio (id, name, `desc`, `coverImage`, createdAt, `sortedOrder`) VALUES (?, ?, ?, ?, now(), DEFAULT);',
-      [portfolioId, name, desc, coverImage],
-      (err, result) => {
-      if (err) {
-          return res.status(400).send({
-          message: err,
-          });
-      }
-      return res.status(201).send({
-          message: 'Portfolio Added!',
-          portfolioId: portfolioId,
-      });
-      }
-  );
-};
-
-exports.updatePortfolio = (req, res) => {
-  const { id, name, desc } = req.body;
-  const coverImageUpdate = req.file?.filename;
-
-  db.query('SELECT * FROM portfolio WHERE id = ? LIMIT 1', [id], (err, rows) => {
-    if (err) {
-      return res.status(500).send({ message: 'Internal Server Error' });
-    }
-
-    if (rows.length === 0) {
-      return res.status(404).send({ message: 'Portfolio not found' });
-    }
-
-    if (coverImageUpdate) {
-      const oldCoverImage = rows[0].coverImage;
-
-      if (oldCoverImage) {
-        const oldCoverImagePathToDelete = path.join(__dirname, "../uploads", oldCoverImage);
-        fs.unlink(oldCoverImagePathToDelete, (unlinkErr) => {
-          if (unlinkErr) {
-            console.error('Error deleting old cover image:', unlinkErr);
-          }
-        });
-      }
-
-      const updateQuery = 'UPDATE portfolio SET name = ?, `desc` = ?, `coverImage` = ?, createdAt = now() WHERE id = ?';
-      db.query(
-        updateQuery,
-        [name, desc, coverImageUpdate, id],
-        (updateErr, updateResult) => {
-          if (updateErr) {
-            return res.status(400).send({
-              message: updateErr,
-            });
-          }
-          return res.status(201).send({
-            message: 'Portfolio updated!',
-            portfolioId: id,
-          });
-        }
-      );
-    } else {
-      const updateQuery = 'UPDATE portfolio SET name = ?, `desc` = ?, createdAt = now() WHERE id = ?';
-      db.query(
-        updateQuery,
-        [name, desc, id],
-        (updateErr, updateResult) => {
-          if (updateErr) {
-            return res.status(400).send({
-              message: updateErr,
-            });
-          }
-          return res.status(201).send({
-            message: 'Portfolio updated!',
-            portfolioId: id,
-          });
-        }
-      );
-    }
-  });
-};
-
-
-exports.updateSortingPortfolio = (req, res) => {
-  const items = req.body.items;
-  const updateQuery = `UPDATE portfolio SET sortedOrder = ? WHERE id = ?`;
-
-  let hasError = false;
-
-  items.forEach((item, index) => {
-    db.query(updateQuery, [index, item.id], (err, results) => {
-      if (err) {
-        hasError = true; // Set the error flag
-        console.error('Error updating portfolio:', err);
-      }
-      if (index === items.length - 1) {
-        if (hasError) {
-          return res.status(400).send({
-            message: 'Error updating portfolio',
-          });
-        } else {
-          return res.status(201).send({
-            message: 'Portfolio Sorted!',
-          });
-        }
-      }
-    });
-  });
-};
-
-
-exports.getPortfolios = async (req, res) => {
-  const query = `
-    SELECT 
-      portfolio.id, 
-      portfolio.name, 
-      portfolio.desc, 
-      portfolio.coverImage, 
-      portfolio.createdAt, 
-      portfolio_pictures.id AS portfolio_pictures_id, 
-      portfolio_pictures.image,
-      portfolio_tags.id AS portfolio_tags_id, 
-      portfolio_tags.tag
-    FROM portfolio 
-    LEFT JOIN portfolio_pictures 
-    ON portfolio.id = portfolio_pictures.portfolio_image_id
-    LEFT JOIN portfolio_tags 
-    ON portfolio.id = portfolio_tags.portfolio_tag_id
-    ORDER BY portfolio.sortedOrder ASC, portfolio_pictures.sortedOrder ASC;`;
 
   try {
-    db.query(query, async (err, results) => {
-      if (err) {
-        return res.status(400).send({ message: err });
-      }
-
-      const portfolios = [];
-
-      for (const row of results) {
-        const {
-          id,
-          name,
-          desc,
-          coverImage,
-          createdAt,
-          portfolio_pictures_id,
-          image,
-          portfolio_tags_id,
-          tag
-        } = row;
-
-        let portfolio = portfolios.find((p) => p.id === id);
-
-        if (!portfolio) {
-          portfolio = {
-            id,
-            name,
-            desc,
-            coverImage,
-            createdAt,
-            portfolio_pictures: [],
-            portfolio_tags: [],
-          };
-
-          try {
-            const totalSpentTime = await portfolioTimeSpent(id);
-            portfolio.totalSpentTime = totalSpentTime;
-
-          } catch (error) {
-            console.error('Error fetching total spent time:', error);
-          }
-
-          try {
-            const totalVisitor = await portfolioVisitors(id);
-            portfolio.totalVisitor = totalVisitor;
-
-          } catch (error) {
-            console.error('Error fetching total visitor:', error);
-          }
-
-          portfolios.push(portfolio);
-        }
-
-        if (portfolio_pictures_id && image && !portfolio.portfolio_pictures.some(pic => pic.id === portfolio_pictures_id)) {
-          portfolio.portfolio_pictures.push({
-            id: portfolio_pictures_id,
-            image: image
-          });
-        }
-
-        if (portfolio_tags_id && tag && !portfolio.portfolio_tags.some(t => t.id === portfolio_tags_id)) {
-          portfolio.portfolio_tags.push({
-            id: portfolio_tags_id,
-            tag: tag
-          });
-        }
-      }
-
-      return res.status(200).json({ portfolios });
+    const portfolio = await prisma.portfolio.create({
+      data: { name, desc, coverImage: req.file?.filename },
     });
-  } catch (error) {
-    return res.status(500).json({ message: 'Internal server error.' });
+    return res.status(201).send({
+      message: "Portfolio Added!",
+      portfolioId: portfolio.id,
+    });
+  } catch (err) {
+    return res.status(400).send({ message: err });
   }
 };
 
+exports.updatePortfolio = async (req, res) => {
+  const { id, name, desc } = req.body;
+  const newCoverImage = req.file?.filename;
 
-exports.deletePortfolioById = (req, res) => {
-  // const portfolioId = req.params.id;
-  const { portfolioId } = req.body.portfolioId;
-  
-  const deletePortfolioIdFromPortfolioVisits = `
-  DELETE FROM
-    portfolio_visits
-  WHERE
-    portfolio_id = ? `;
- 
-  const selectPortfolioImageQuery = `
-    SELECT 
-      portfolio.id,
-      portfolio.coverImage,
-      portfolio_pictures.id AS portfolio_pictures_id,
-      portfolio_pictures.image 
-    FROM portfolio 
-    LEFT JOIN portfolio_pictures ON portfolio.id = portfolio_pictures.portfolio_image_id 
-    WHERE portfolio.id = ?`;
+  try {
+    const portfolio = await prisma.portfolio.findUnique({ where: { id } });
+    if (!portfolio) {
+      return res.status(404).send({ message: "Portfolio not found" });
+    }
 
-  const deletePortfolioQuery = `
-    DELETE FROM 
-      portfolio_pictures 
-    WHERE 
-      portfolio_image_id = ?`;
-
-  const deletePortfolioTagsQuery = `
-    DELETE FROM 
-      portfolio_tags 
-    WHERE 
-      portfolio_tag_id = ?`;
-
-  const deleteQuery = `
-    DELETE FROM 
-      portfolio
-    WHERE 
-      id = ?`;
-    
-  if (portfolioId) {
-    db.query(selectPortfolioImageQuery, [portfolioId], (err, results) => {
-
-      const portfolios = [];
-
-      results.forEach((row) => {
-        const existingProject = portfolios.find((p) => p.id === row.id);
-  
-        if (existingProject) {
-          existingProject.portfolio_pictures.push({ 
-              id: row.portfolio_pictures_id, 
-              image: row.image 
-            });
-        } else {
-          portfolios.push({
-            id: row.id,
-            coverImage: row.coverImage,
-            portfolio_pictures: row.portfolio_pictures_id ? [{ 
-              id: row.portfolio_pictures_id, 
-              image: row.image 
-            }] : [],
-          });
-        }
-      });
-      
-      // console.log(JSON.stringify(portfolios, null, 2));
-
-      if (err) {
-        console.error('Error executing query:', err);
-        res.status(500).json({ error: 'An error occurred while retrieving data' });
-        return;
-      }
-  
-      if (results.length === 0) {
-        res.status(404).json({ error: 'Portfolio item not found' });
-        return;
-      }
-      const imagePath = portfolios[0].coverImage;
-      const imagesPath = portfolios[0].portfolio_pictures;
-
-      db.query(deletePortfolioTagsQuery, [portfolioId], (err, result) => {
-        if (err) {
-          res.status(400).send({ message: err });
-          connection.rollback(() => {
-            res.status(500).json({ error: 'An error occurred while deleting child data' });
-          });
-          return;
-        }
-
-        db.query(deletePortfolioQuery, [portfolioId], (err, result) => {
-          if (err) {
-            res.status(400).send({ message: err });
-            connection.rollback(() => {
-              res.status(500).json({ error: 'An error occurred while deleting child data' });
-            });
-            return;
-          }
-
-          db.query(deletePortfolioIdFromPortfolioVisits, [portfolioId], (err,result)=>{
-
-            if (err) {
-              res.status(400).send({ message: err });
-              connection.rollback(() => {
-                res.status(500).json({ error: 'An error occurred while deleting child data' });
-              });
-              return;
-            }
-              db.query(deleteQuery, [portfolioId], (err, result) => {
-              if (err) {
-                res.status(400).send({ message: err });
-                connection.rollback(() => {
-                  res.status(500).json({ error: 'An error occurred while deleting portfolio data' });
-                });
-                return;
-              }
-
-            db.commit((err) => {
-              if (err) {
-                res.status(400).send({ message: err });
-                connection.rollback(() => {
-                  res.status(500).json({ error: 'An error occurred while committing transaction' });
-                });
-                return;
-              }
-              return res.status(200).send({
-                message: 'Portfolio delete successfully!',
-              });
-            });
-
-            if (imagePath) {
-              const coverImagePathToDelete = path.join(__dirname, "../uploads", imagePath);
-              fs.unlink(coverImagePathToDelete, (err) => {
-                if (err) {
-                  res.status(400).send({ message: "Cover image is not deleting from local storage" });
-                }
-              });
-            }
-      
-            imagesPath.forEach((row) => {
-              const imageToDelete = row.image;
-              const imagePathToDelete = path.join(__dirname, "../uploads", imageToDelete);
-        
-              fs.unlink(imagePathToDelete, (err) => {
-                if (err) {
-                  res.status(400).send({ message: "Porfolio images is not deleting from local storage" });
-                }
-              });
-            });
-          });
-            
-          })
-
-          
-        });
-      });
+    await prisma.portfolio.update({
+      where: { id },
+      data: {
+        name,
+        desc,
+        coverImage: newCoverImage ?? portfolio.coverImage,
+        createdAt: new Date(),
+      },
     });
-  } else {
-    res.status(400).json({ error: "Invalid Portfolio" });
+
+    if (newCoverImage) await removeUploads([portfolio.coverImage]);
+
+    return res.status(201).send({
+      message: "Portfolio updated!",
+      portfolioId: id,
+    });
+  } catch (err) {
+    return res.status(400).send({ message: err });
+  }
+};
+
+exports.updateSortingPortfolio = async (req, res) => {
+  try {
+    await prisma.$transaction(
+      req.body.items.map((item, index) =>
+        prisma.portfolio.updateMany({
+          where: { id: item.id },
+          data: { sortedOrder: index },
+        })
+      )
+    );
+    return res.status(201).send({ message: "Portfolio Sorted!" });
+  } catch (err) {
+    console.error("Error updating portfolio:", err);
+    return res.status(400).send({ message: "Error updating portfolio" });
+  }
+};
+
+function formatTime(milliseconds) {
+  const seconds = Math.floor(milliseconds / 1000);
+  if (seconds < 60) return `${seconds} sec`;
+
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 30) return `${minutes} min ${seconds % 60} sec`;
+
+  return `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
+}
+
+exports.getPortfolios = async (req, res) => {
+  try {
+    const [rows, visitStats] = await Promise.all([
+      prisma.portfolio.findMany({
+        include: {
+          pictures: {
+            select: { id: true, image: true },
+            orderBy: { sortedOrder: "asc" },
+          },
+          tags: { select: { id: true, tag: true } },
+        },
+        orderBy: { sortedOrder: "asc" },
+      }),
+      getVisitStats(),
+    ]);
+
+    const portfolios = rows.map((row) => {
+      const stats = visitStats.get(row.id);
+      return {
+        id: row.id,
+        name: row.name,
+        desc: row.desc,
+        coverImage: row.coverImage,
+        createdAt: row.createdAt,
+        portfolio_pictures: row.pictures,
+        portfolio_tags: row.tags,
+        totalSpentTime: formatTime(stats?.timeSpent ?? 0),
+        totalVisitor: stats?.visitorIps.size ?? 0,
+      };
+    });
+
+    return res.status(200).json({ portfolios });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+exports.deletePortfolioById = async (req, res) => {
+  const portfolioId = req.body.portfolioId?.portfolioId;
+  if (!portfolioId) {
+    return res.status(400).json({ error: "Invalid Portfolio" });
+  }
+
+  try {
+    // Pictures, tags and visits are deleted with it (onDelete: Cascade)
+    const portfolio = await prisma.portfolio.delete({
+      where: { id: portfolioId },
+      include: { pictures: true },
+    });
+
+    await removeUploads([
+      portfolio.coverImage,
+      ...portfolio.pictures.map((picture) => picture.image),
+    ]);
+
+    return res.status(200).send({
+      message: "Portfolio delete successfully!",
+    });
+  } catch (err) {
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "Portfolio item not found" });
+    }
+    return res.status(400).send({ message: err });
   }
 };

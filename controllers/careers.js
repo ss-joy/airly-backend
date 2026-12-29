@@ -1,5 +1,5 @@
-const db = require("../lib/db.js");
-const { getConnection } = require("../lib/db-with-promise");
+const prisma = require("../lib/prisma");
+const { toId } = require("../lib/parse");
 const {
   addCareerSchema,
   updateCareerSchema,
@@ -16,74 +16,37 @@ const mailAPIKey = process.env.SENDGRID_API_KEY;
 
 sgMail.setApiKey(mailAPIKey);
 
+/** Turns validated request data into the columns of a career. */
+const toCareerData = (input) => ({
+  jobTitle: input.title,
+  experienceTime: input.experienceTime,
+  experienceTimeType: input.selectedExperienceTimeType,
+  jobDescription: input.desc,
+  jobResponsibilities: input.jobResponsibilities,
+  deadline: new Date(input.deadline),
+  requiredSkills: input.requiredSkills,
+  education: input.education,
+});
+
+const toSkillLinks = (skillIds) => skillIds.map((skillId) => ({ skillId }));
+
 exports.createCareer = async (req, res) => {
-  const db = await getConnection();
   try {
-    const {
-      desc,
-      title,
-      jobResponsibilities,
-      skillIndexes,
-      experienceTime,
-      selectedExperienceTimeType,
-      requiredSkills,
-      deadline,
-      education,
-    } = addCareerSchema.parse(req.body);
+    const input = addCareerSchema.parse(req.body);
 
-    await db.beginTransaction();
-
-    const createCareerQuery = `
-      INSERT INTO
-          careers (
-              job_title,
-              experience_time,
-              experience_time_type,
-              job_description,
-              job_responsibilities,
-              deadline,
-              required_skills,
-              education
-          )
-      VALUES ( ? , ? , ? , ? , ? , ? , ? , ? );
-    `;
-
-    const [createJobResult] = await db.query(createCareerQuery, [
-      title,
-      experienceTime,
-      selectedExperienceTimeType,
-      desc,
-      jobResponsibilities,
-      deadline,
-      requiredSkills,
-      education,
-    ]);
-
-    const createdCareerId = createJobResult.insertId;
-
-    const addSkillsToJobQuery = `
-        INSERT INTO
-            career_skills (career_id, skill_id)
-        VALUES ( ? , ? );
-    `;
-
-    for (const skillId of skillIndexes) {
-      await db.query(addSkillsToJobQuery, [createdCareerId, skillId]);
-    }
-
-    await db.commit();
-
-    await db.end();
+    const career = await prisma.career.create({
+      data: {
+        ...toCareerData(input),
+        skills: { create: toSkillLinks(input.skillIndexes) },
+      },
+    });
 
     return res.status(201).json({
       message: "Career created successfully",
-      careerId: createdCareerId,
+      careerId: career.id,
     });
   } catch (error) {
     console.log(error);
-    await db.rollback();
-    await db.end();
-
     return res
       .status(500)
       .json({ message: "Internal server error.", error: error });
@@ -91,107 +54,57 @@ exports.createCareer = async (req, res) => {
 };
 
 exports.updateCarrerById = async (req, res) => {
-  const db = await getConnection();
   try {
-    const {
-      deadline,
-      desc,
-      experienceTime,
-      jobId,
-      jobResponsibilities,
-      requiredSkills,
-      selectedExperienceTimeType,
-      title,
-      skillIndexes,
-      education,
-    } = updateCareerSchema.parse(req.body.data);
+    const input = updateCareerSchema.parse(req.body.data);
 
-    const updateCareerByIdQuery = `
-      UPDATE careers
-      SET
-          experience_time = ?,
-          experience_time_type = ?,
-          required_skills = ?,
-          job_description = ?,
-          job_responsibilities = ?,
-          deadline = ?,
-          job_title = ?,
-          education = ?
-      WHERE
-          id = ?;
-    `;
-    await db.beginTransaction();
-    await db.query(updateCareerByIdQuery, [
-      experienceTime,
-      selectedExperienceTimeType,
-      requiredSkills,
-      desc,
-      jobResponsibilities,
-      deadline,
-      title,
-      education,
-      jobId,
-    ]);
-
-    const deleteOldSkillsFromTable = `
-        DELETE FROM career_skills
-        WHERE
-            career_id = ? ;
-    `;
-    await db.query(deleteOldSkillsFromTable, [jobId]);
-
-    const updateSkillsQuery = `
-    INSERT INTO
-        career_skills (career_id, skill_id)
-    VALUES ( ? , ? );
-    `;
-    for (const skillId of skillIndexes) {
-      await db.query(updateSkillsQuery, [jobId, skillId]);
-    }
-
-    await db.commit();
-    await db.end();
+    await prisma.career.update({
+      where: { id: input.jobId },
+      data: {
+        ...toCareerData(input),
+        // Replace all skills
+        skills: { deleteMany: {}, create: toSkillLinks(input.skillIndexes) },
+      },
+    });
 
     return res.status(200).json({
       message: "Career updated successfully",
     });
   } catch (error) {
     console.log(error);
-    await db.rollback();
-    await db.end();
     return res
       .status(500)
       .json({ message: "Internal server error.", error: error });
   }
 };
 
+/** Careers with at least one skill, filtered by deadline. */
+async function findCareers(deadline) {
+  const careers = await prisma.career.findMany({
+    where: { deadline, skills: { some: {} } },
+    include: {
+      skills: { include: { skill: true }, orderBy: { id: "asc" } },
+    },
+    orderBy: { id: "asc" },
+  });
+
+  return careers.map((career) => ({
+    jobId: career.id,
+    jobTitle: career.jobTitle,
+    jobExperienceTime: career.experienceTime,
+    jobExperienceTimeType: career.experienceTimeType,
+    jobResponsibilities: career.jobResponsibilities,
+    jobDescription: career.jobDescription,
+    requiredSkills: career.requiredSkills,
+    createdAt: career.createdAt,
+    deadline: career.deadline,
+    education: career.education,
+    skills: career.skills.map(({ skill }) => skill.name),
+  }));
+}
+
 exports.getAllCareer = async (req, res) => {
   try {
-    const getAllCareerQuery = `
-        SELECT
-            careers.id AS jobId,
-            job_title AS jobTitle,
-            experience_time AS jobExperienceTime,
-            experience_time_type AS jobExperienceTimeType,
-            job_responsibilities AS jobResponsibilities,
-            job_description AS jobDescription,
-            required_skills AS requiredSkills,
-            created_at AS createdAt,
-            deadline,
-            education,
-            JSON_ARRAYAGG(skill_name) AS skills
-        FROM
-            careers
-            JOIN career_skills ON careers.id = career_skills.career_id
-            JOIN skills ON skills.id = career_skills.skill_id
-        WHERE 
-            deadline >  NOW()
-        GROUP BY
-            careers.id;
-    `;
-
-    const [result] = await db.promise().query(getAllCareerQuery);
-    return res.status(200).json(result);
+    return res.status(200).json(await findCareers({ gt: new Date() }));
   } catch (error) {
     return res
       .status(500)
@@ -201,58 +114,11 @@ exports.getAllCareer = async (req, res) => {
 
 exports.getAllCareerForAdmin = async (req, res) => {
   try {
-    const getAllNotExpiredCareerQuery = `
-        SELECT
-            careers.id AS jobId,
-            job_title AS jobTitle,
-            experience_time AS jobExperienceTime,
-            experience_time_type AS jobExperienceTimeType,
-            job_responsibilities AS jobResponsibilities,
-            job_description AS jobDescription,
-            required_skills AS requiredSkills,
-            created_at AS createdAt,
-            deadline,
-            education,
-            JSON_ARRAYAGG(skill_name) AS skills
-        FROM
-            careers
-            JOIN career_skills ON careers.id = career_skills.career_id
-            JOIN skills ON skills.id = career_skills.skill_id
-        WHERE 
-            deadline >  NOW()
-        GROUP BY
-            careers.id;
-    `;
-
-    const getAllExpiredCarrerQuery = `
-        SELECT
-            careers.id AS jobId,
-            job_title AS jobTitle,
-            experience_time AS jobExperienceTime,
-            experience_time_type AS jobExperienceTimeType,
-            job_responsibilities AS jobResponsibilities,
-            job_description AS jobDescription,
-            required_skills AS requiredSkills,
-            created_at AS createdAt,
-            deadline,
-            JSON_ARRAYAGG(skill_name) AS skills
-        FROM
-            careers
-            JOIN career_skills ON careers.id = career_skills.career_id
-            JOIN skills ON skills.id = career_skills.skill_id
-        WHERE 
-            deadline <  NOW()
-        GROUP BY
-            careers.id;
-    `;
-
-    const [notExpiredCareerList] = await db
-      .promise()
-      .query(getAllNotExpiredCareerQuery);
-
-    const [expiredCareerList] = await db
-      .promise()
-      .query(getAllExpiredCarrerQuery);
+    const now = new Date();
+    const [notExpiredCareerList, expiredCareerList] = await Promise.all([
+      findCareers({ gt: now }),
+      findCareers({ lt: now }),
+    ]);
 
     return res.status(200).json({ expiredCareerList, notExpiredCareerList });
   } catch (error) {
@@ -262,14 +128,12 @@ exports.getAllCareerForAdmin = async (req, res) => {
   }
 };
 
+const toSkillResponse = (skill) => ({ id: skill.id, skill_name: skill.name });
+
 exports.getAllSkill = async (req, res) => {
   try {
-    const getSkillsQuery = `
-    SELECT * FROM skills;
-    `;
-
-    const [result] = await db.promise().query(getSkillsQuery);
-    return res.status(200).json(result);
+    const skills = await prisma.skill.findMany({ orderBy: { id: "asc" } });
+    return res.status(200).json(skills.map(toSkillResponse));
   } catch (error) {
     console.log(error);
     return res
@@ -280,16 +144,7 @@ exports.getAllSkill = async (req, res) => {
 
 exports.deleteCareerById = async (req, res) => {
   try {
-    if (!req.params.id)
-      return res.status(401).json({
-        message: "No career id found",
-      });
-
-    const deleteCarrerByIdQuery = `
-        DELETE FROM careers WHERE id = ? ;
-    `;
-
-    await db.promise().query(deleteCarrerByIdQuery, [req.params.id]);
+    await prisma.career.deleteMany({ where: { id: toId(req.params.id) } });
     return res.status(200).json({
       message: "Career deleted successfully",
     });
@@ -304,17 +159,15 @@ exports.deleteCareerById = async (req, res) => {
 exports.addNewSkill = async (req, res) => {
   try {
     if (!req?.body?.newSkill) return res.sendStatus(401);
-    const addSkillQuery = `
-      INSERT INTO skills (skill_name) VALUES (?);
-    `;
 
-    const [result] = await db
-      .promise()
-      .query(addSkillQuery, [req.body.newSkill]);
+    const skill = await prisma.skill.create({
+      data: { name: req.body.newSkill },
+    });
 
-    return res
-      .status(201)
-      .json({ message: "Skill added successfully", skill: result });
+    return res.status(201).json({
+      message: "Skill added successfully",
+      skill: toSkillResponse(skill),
+    });
   } catch (error) {
     console.log(error);
     return res
@@ -330,20 +183,13 @@ exports.saveApplicantCvFile = async (req, res) => {
         message: "No cv file was found",
       });
 
-    const { file } = req;
-
-    const saveCvFileData = `
-        INSERT INTO
-            uploaded_cvs (file_path,  job_id)
-        VALUES ( ? , ? );
-    `;
-    await db
-      .promise()
-      .query(saveCvFileData, [req.file.filename, req.body.jobId]);
+    await prisma.uploadedCv.create({
+      data: { filePath: req.file.filename, jobId: toId(req.body.jobId) },
+    });
 
     return res.status(201).json({
       message: "cv file stored successfully",
-      originalCvFileName: file.originalname,
+      originalCvFileName: req.file.originalname,
       cvFilePath: req.file.filename,
     });
   } catch (error) {
@@ -356,34 +202,19 @@ exports.saveApplicantCvFile = async (req, res) => {
 
 exports.deleteCvById = async (req, res) => {
   try {
-    if (!req.params?.cvFilePath)
-      return res.status(400).json({ message: "No Cv file path found" });
+    const filePath = req.params.cvFilePath;
 
-    // delete record from db
-    const getCvFileName = `
-      SELECT file_path FROM uploaded_cvs WHERE file_path = ?
-    `;
-
-    const [cvNameResult] = await db
-      .promise()
-      .query(getCvFileName, [req.params.cvFilePath]);
-
-    const deleteCvByCvIdQuery = `
-      DELETE FROM uploaded_cvs WHERE file_path = ?;
-    `;
-
-    await db.promise().query(deleteCvByCvIdQuery, [req.params.cvFilePath]);
-
-    const filePath = path.join(
-      __dirname,
-      "..",
-      "uploads",
-      "job-applications",
-      cvNameResult[0].file_path
-    );
+    const { count } = await prisma.uploadedCv.deleteMany({
+      where: { filePath },
+    });
+    if (count === 0) {
+      return res.status(404).json({ message: "Cv file not found" });
+    }
 
     // delete from storage
-    await unlink(filePath);
+    await unlink(
+      path.join(__dirname, "..", "uploads", "job-applications", filePath)
+    );
 
     return res.status(200).json({
       message: "Cv deleted successfully",
@@ -425,15 +256,12 @@ exports.recordJobResponse = async (req, res) => {
     }
 
     // handle cv cases
-    const findCvFileQuery = `
-      SELECT * FROM uploaded_cvs WHERE file_path = ? ;
-    `;
+    const cvFile =
+      cvFilePath && typeof cvFilePath === "string"
+        ? await prisma.uploadedCv.findFirst({ where: { filePath: cvFilePath } })
+        : null;
 
-    const [cvFileFound] = await db
-      .promise()
-      .query(findCvFileQuery, [cvFilePath]);
-
-    if (!cvLink && !cvFileFound[0]) {
+    if (!cvLink && !cvFile) {
       return res.status(400).json({
         message: "Both Cv Link and Cv File are missing",
       });
@@ -442,13 +270,13 @@ exports.recordJobResponse = async (req, res) => {
     let filePath = null;
     let attachment = null;
     try {
-      if (cvFileFound[0]) {
+      if (cvFile) {
         filePath = path.join(
           __dirname,
           "..",
           "uploads",
           "job-applications",
-          cvFileFound[0].file_path
+          cvFile.filePath
         );
         attachment = await readFile(filePath, {
           encoding: "base64",
@@ -458,35 +286,19 @@ exports.recordJobResponse = async (req, res) => {
       throw new Error("Cv file not found in system");
     }
 
-    const recordJobPostResponseQuery = `
-        INSERT INTO
-            job_post_responses (
-                responder_name,
-                country,
-                email,
-                phone,
-                cv_link,
-                cv_file_path,
-                portfolio_link,
-                additional_details,
-                job_id
-            )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ? , ? );
-    `;
-
-    await db
-      .promise()
-      .query(recordJobPostResponseQuery, [
-        name,
+    await prisma.jobPostResponse.create({
+      data: {
+        responderName: name,
         country,
         email,
-        phone === "" ? null : phone,
-        cvLink === "" ? null : cvLink,
-        cvFileFound[0]?.file_path === "" ? null : cvFileFound[0]?.file_path,
-        portfolioLink === "" ? null : portfolioLink,
-        additionalDetails === "" ? null : additionalDetails,
-        selectedJobId,
-      ]);
+        phone: phone || null,
+        cvLink: cvLink || null,
+        cvFilePath: cvFile?.filePath ?? null,
+        portfolioLink,
+        additionalDetails: additionalDetails || null,
+        jobId: toId(selectedJobId),
+      },
+    });
 
     // const msg = {
     //   // to: "career@airlystudio.com",
@@ -573,7 +385,7 @@ exports.recordJobResponse = async (req, res) => {
     //       </div>
     //   `,
     // };
-    // if (cvFileFound[0]) {
+    // if (cvFile) {
     //   msg.attachments = [
     //     {
     //       content: attachment,
@@ -610,20 +422,15 @@ exports.recordJobResponse = async (req, res) => {
  * keeping for future reference
  */
 // exports.recordJobResponse = async (req, res) => {
-//   const db = await getConnection();
-
 //   try {
-//     await db.beginTransaction();
 //     const { cvFileId, cvLink } = req.body;
 //     const formFields = Object.entries(req.body);
 
-//     const findCvFileQuery = `
-//         SELECT * FROM uploaded_cvs WHERE id = ? ;
-//     `;
+//     const cvFile = await prisma.uploadedCv.findUnique({
+//       where: { id: toId(cvFileId) },
+//     });
 
-//     const [cvFileFound] = await db.query(findCvFileQuery, [cvFileId]);
-
-//     if (!cvLink && !cvFileFound[0]) {
+//     if (!cvLink && !cvFile) {
 //       return res.status(400).json({
 //         message: "Both Cv Link and Cv File are missing",
 //       });
@@ -632,13 +439,13 @@ exports.recordJobResponse = async (req, res) => {
 //     let filePath = null;
 //     let attachment = null;
 //     try {
-//       if (cvFileFound[0] && !cvLink) {
+//       if (cvFile && !cvLink) {
 //         filePath = path.join(
 //           __dirname,
 //           "..",
 //           "uploads",
 //           "job-applications",
-//           cvFileFound[0].file_path
+//           cvFile.filePath
 //         );
 //         attachment = await readFile(filePath, {
 //           encoding: "base64",
@@ -650,30 +457,16 @@ exports.recordJobResponse = async (req, res) => {
 //       });
 //     }
 
-//     const recordCareerFormResponseQuery = `
-//     INSERT INTO
-//         career_form_responses (
-//             field_name,
-//             field_response,
-//             response_id,
-//             created_at,
-//             form_id,
-//             job_id
-//         )
-//     VALUES (? , ? , ? , ? , ? , ?);
-// `;
 //     const responseId = v4();
-//     const createdAt = new Date();
-//     for (let [fieldName, fieldResponse] of formFields) {
-//       await db.query(recordCareerFormResponseQuery, [
+//     await prisma.careerFormResponse.createMany({
+//       data: formFields.map(([fieldName, fieldResponse]) => ({
 //         fieldName,
-//         fieldResponse === "" || !fieldResponse ? null : fieldResponse,
+//         fieldResponse: fieldResponse || null,
 //         responseId,
-//         createdAt,
-//         req.body.formId,
-//         req.body.selectedJobId,
-//       ]);
-//     }
+//         formId: toId(req.body.formId),
+//         jobId: toId(req.body.selectedJobId),
+//       })),
+//     });
 
 //     const msg = {
 //       to: "career@airlystudio.com",
@@ -693,7 +486,7 @@ exports.recordJobResponse = async (req, res) => {
 //         req.body?.additionalDetails
 //       ),
 //     };
-//     if (!cvLink && cvFileFound[0]) {
+//     if (!cvLink && cvFile) {
 //       msg.attachments = [
 //         {
 //           content: attachment,
@@ -705,15 +498,10 @@ exports.recordJobResponse = async (req, res) => {
 //     }
 //     await sgMail.send(msg);
 
-//     await db.commit();
-//     await db.end();
 //     return res
 //       .status(201)
 //       .json({ message: "Job response successfully recorded" });
 //   } catch (error) {
-//     await db.rollback();
-//     await db.end();
-
 //     console.log(error);
 //     return res
 //       .status(500)
@@ -722,86 +510,39 @@ exports.recordJobResponse = async (req, res) => {
 // };
 
 exports.getAllCareerFormResponse = async (req, res) => {
-  const db = await getConnection();
-
   try {
-    const getAllCareerFormResponse = `
-        SELECT
-            job_post_responses.id AS responseId,
-            job_post_responses.created_at AS responseTime,
-            job_post_responses.responder_name AS responderName,
-            job_post_responses.country,
-            job_post_responses.email,
-            job_post_responses.phone,
-            job_post_responses.portfolio_link AS portfolioLink,
-            job_post_responses.cv_link AS cvLink,
-            job_post_responses.cv_file_path AS cvFilePath,
-            job_post_responses.additional_details AS additionalDetails,
-            job_post_responses.job_id AS jobId,
-            careers.job_title AS jobTitle,
-            careers.experience_time AS jobExperienceTime,
-            careers.experience_time_type AS jobExperienceTimeType,
-            careers.deadline AS jobDeadline
-        FROM
-            job_post_responses
-            JOIN careers ON job_post_responses.job_id = careers.id
-        ORDER BY
-            careers.id, job_post_responses.created_at DESC;
-`;
+    const careers = await prisma.career.findMany({
+      where: { responses: { some: {} } },
+      include: { responses: { orderBy: { createdAt: "desc" } } },
+      orderBy: { id: "asc" },
+    });
 
-    const [result] = await db.query(getAllCareerFormResponse);
+    const data = careers.map((career) => ({
+      jobId: career.id,
+      jobTitle: career.jobTitle,
+      jobExperienceTime: career.experienceTime,
+      jobExperienceTimeType: career.experienceTimeType,
+      jobDeadline: career.deadline,
+      responses: career.responses.map((response) => ({
+        responseId: response.id,
+        responseTime: response.createdAt,
+        responderName: response.responderName,
+        country: response.country,
+        email: response.email,
+        phone: response.phone,
+        portfolioLink: response.portfolioLink,
+        cvLink: response.cvLink,
+        cvFilePath: response.cvFilePath,
+        additionalDetails: response.additionalDetails,
+      })),
+    }));
 
-    const groupedByJobId = result.reduce((acc, current) => {
-      const existingGroup = acc.find((group) => group.jobId === current.jobId);
-      if (existingGroup) {
-        existingGroup.responses.push({
-          responseId: current.responseId,
-          responseTime: current.responseTime,
-          responderName: current.responderName,
-          country: current.country,
-          email: current.email,
-          phone: current.phone,
-          portfolioLink: current.portfolioLink,
-          cvLink: current.cvLink,
-          cvFilePath: current.cvFilePath,
-          additionalDetails: current.additionalDetails,
-        });
-      } else {
-        acc.push({
-          jobId: current.jobId,
-          jobTitle: current.jobTitle,
-          jobExperienceTime: current.jobExperienceTime,
-          jobExperienceTimeType: current.jobExperienceTimeType,
-          jobDeadline: current.jobDeadline,
-          responses: [
-            {
-              responseId: current.responseId,
-              responseTime: current.responseTime,
-              responderName: current.responderName,
-              country: current.country,
-              email: current.email,
-              phone: current.phone,
-              portfolioLink: current.portfolioLink,
-              cvLink: current.cvLink,
-              cvFilePath: current.cvFilePath,
-              additionalDetails: current.additionalDetails,
-            },
-          ],
-        });
-      }
-
-      return acc;
-    }, []);
-
-    await db.end();
     return res.status(200).json({
-      data: groupedByJobId,
+      data,
       message: "All responses for job postings",
     });
   } catch (error) {
     console.log(error);
-    await db.end();
-
     return res.status(500).json({
       message: "Something went wrong",
     });
