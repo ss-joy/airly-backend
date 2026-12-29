@@ -1,0 +1,138 @@
+const jwt = require("jsonwebtoken");
+
+const multer = require("multer");
+const shortid = require("shortid");
+const path = require("path");
+const db = require('../lib/db');
+// const multer = require("multer");
+// const shortid = require("shortid");
+// const path = require("path");
+//const multerS3 = require("multer-s3");
+//const aws = require("aws-sdk");
+
+// const cloudinary = require("cloudinary").v2;
+// const cloudinaryStorage = require("cloudinary-multer");
+
+// const storage = multer.diskStorage({
+//   destination: function (req, file, cb) {
+//     cb(null, path.join(path.dirname(__dirname), "uploads"));
+//   },
+//   filename: function (req, file, cb) {
+//     cb(null, shortid.generate() + "-" + file.originalname);
+//   },
+// });
+
+
+
+// cloudinary
+
+// const storage = cloudinaryStorage({
+//   cloudinary: cloudinary,
+// });
+// exports.upload = multer({
+//   storage: storage,
+// });
+
+
+
+
+// amazon s3
+
+//const accessKeyId = process.env.accessKeyId;
+//const secretAccessKey = process.env.secretAccessKey;
+
+/*const s3 = new aws.S3({
+  accessKeyId,
+  secretAccessKey,
+});*/
+
+/*
+exports.uploadS3 = multer({
+  storage: multerS3({
+    s3: s3,
+    bucket: "flipkart-clone-app",
+    acl: "public-read",
+    metadata: function (req, file, cb) {
+      cb(null, { fieldName: file.fieldname });
+    },
+    key: function (req, file, cb) {
+      cb(null, shortid.generate() + "-" + file.originalname);
+    },
+  }),
+});
+*/
+
+// real
+// exports.upload = multer({ storage });
+
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, path.join(path.dirname(__dirname), "uploads"));
+  },
+  filename: function (req, file, cb) {
+    cb(null, shortid.generate() + "-" + file.originalname);
+  },
+});
+
+exports.upload = multer({ storage: storage });
+
+exports.requireSignin = (req, res, next) => {
+    if (req.headers.authorization) {
+      const token = req.headers.authorization.split(" ")[1];
+      const verified = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = verified;
+    } else {
+      return res.status(400).json({ message: "Authorization required" });
+    }
+    next();
+  };
+
+
+exports.adminMiddleware = (req, res, next) => {
+  if (req.user.role !== "admin") {
+    if (req.user.role !== "superAdmin") {
+      return res.status(403).json({ message: "Admin access denied" });
+    }
+  }
+  next();
+};
+
+exports.superAdminMiddleware = (req, res, next) => {
+  if (req.user.role !== "superAdmin") {
+    return res.status(403).json({ message: "Super Admin access denied" });
+  }
+  next();
+};
+
+exports.setVisitors = (req, res, next) => {
+  const { headers } = req;
+  const visitorIp = req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+  const userAgent = headers['user-agent'];
+  db.query(
+    'SELECT * FROM visitors WHERE ip_address = ?',
+    [visitorIp],
+    (err, result) => {
+      if (err) {
+        console.error('Error checking existing visitor data:', err);
+        next();
+        return;
+      }
+
+      if (result.length === 0) {
+        db.query(
+          'INSERT INTO visitors (ip_address, user_agent) VALUES (?, ?)',
+          [visitorIp, userAgent],
+          (err) => {
+            if (err) {
+              console.error('Error logging visitor data:', err);
+            }
+            next();
+          }
+        );
+      } else {
+        next();
+      }
+    }
+  );
+};

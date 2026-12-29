@@ -1,0 +1,6 @@
+.env
+node_modules
+uploads
+drizzle
+drizzle.config.ts
+tsconfig.json
