@@ -30,7 +30,8 @@ async function sendResetEmail(email, token) {
   const transporter = await createTestTransporter();
 
   const mailOptions = {
-    from: 'tir120114@gmail.com',
+    // Use a real sender email address here for password reset emails to work
+    from: 'your-email@example.com',
     to: email,
     subject: 'Password Reset',
     html:

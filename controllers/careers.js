@@ -490,7 +490,8 @@ exports.recordJobResponse = async (req, res) => {
 
     // const msg = {
     //   // to: "career@airlystudio.com",
-    //   to: "ssjoy.u.b@gmail.com",
+    //   // Use a real email address here for this to work
+    //   to: "your-email@example.com",
 
     //   from: mailSendFrom,
     //   subject: "Application for recruitment at airly studio",
@@ -676,7 +677,8 @@ exports.recordJobResponse = async (req, res) => {
 
 //     const msg = {
 //       to: "career@airlystudio.com",
-//       // to: "ssjoy.u.b@gmail.com",
+//       // Use a real email address here for this to work
+//       // to: "your-email@example.com",
 
 //       from: mailSendFrom,
 //       subject: "Application for recruitment at airly studio",

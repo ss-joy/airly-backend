@@ -27,9 +27,7 @@ Authorization: Bearer <your-token>
 
 # Contributors
 - Tariqul Islam Rony
-  - Email: rony120114@gmail.com
   - Github: https://github.com/TIRony 
 
 - Sakil Sazzad Joy
-  - Email: sss.joy.one@gmail.com
   - Github: https://github.com/ss-joy
